@@ -37,7 +37,8 @@ import type {
   WriteOp,
 } from './server/types.ts';
 
-const PORT = 3000;
+const PORT = Number.parseInt(process.env.PORT || '3000', 10) || 3000;
+const HOST = process.env.HOST?.trim() || '127.0.0.1';
 const SUPERADMIN_USERNAME = 'admin';
 const ADMIN_MAX_DEVICES = 3;
 const ADMIN_SESSION_TTL_MS = 15 * 60 * 1000;
@@ -622,9 +623,9 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  app.listen(PORT, HOST, () => {
     const mode = isMysqlConfigured() ? 'MySQL' : 'Local Store';
-    console.log(`[GudangIn] Server running on http://0.0.0.0:${PORT} (${mode})`);
+    console.log(`[GudangIn] Server running on http://${HOST}:${PORT} (${mode})`);
   });
 }
 
