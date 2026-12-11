@@ -214,21 +214,25 @@ export function UsersManagementView({
       }
 
       const batch = writeBatch(db);
-      batch.set(doc(db, 'users', newUid), {
-        uid: newUid,
-        username: cleanUsername,
-        email: usedAuthEmail,
-        displayName: (displayName.trim() || cleanUsername).slice(0, 120),
-        role,
-        storeId: targetStoreId,
-        isActive: true,
-        activeDeviceId: '',
-        activeDeviceLabel: '',
-        activeSessionAt: null,
-        activeSessions: [],
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      batch.set(
+        doc(db, 'users', newUid),
+        {
+          uid: newUid,
+          username: cleanUsername,
+          email: usedAuthEmail,
+          displayName: (displayName.trim() || cleanUsername).slice(0, 120),
+          role,
+          storeId: targetStoreId,
+          isActive: true,
+          activeDeviceId: '',
+          activeDeviceLabel: '',
+          activeSessionAt: null,
+          activeSessions: [],
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true },
+      );
       batch.set(doc(db, 'username_lookup', cleanUsername), {
         authEmail: usedAuthEmail,
         storeId: targetStoreId,

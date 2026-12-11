@@ -369,21 +369,25 @@ export function SuperadminStoresView({ onStoresCacheChange }: SuperadminStoresVi
         updatedAt: serverTimestamp(),
       });
 
-      batch.set(doc(db, 'users', newAdminUid), {
-        uid: newAdminUid,
-        username: cleanAdminUser,
-        email: usedAuthEmail,
-        displayName: (adminDisplayName.trim() || `Admin ${cleanName}`).slice(0, 120),
-        role: 'admin',
-        storeId: finalSlug,
-        isActive: true,
-        activeDeviceId: '',
-        activeDeviceLabel: '',
-        activeSessionAt: null,
-        activeSessions: [],
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      batch.set(
+        doc(db, 'users', newAdminUid),
+        {
+          uid: newAdminUid,
+          username: cleanAdminUser,
+          email: usedAuthEmail,
+          displayName: (adminDisplayName.trim() || `Admin ${cleanName}`).slice(0, 120),
+          role: 'admin',
+          storeId: finalSlug,
+          isActive: true,
+          activeDeviceId: '',
+          activeDeviceLabel: '',
+          activeSessionAt: null,
+          activeSessions: [],
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true },
+      );
 
       batch.set(doc(db, 'username_lookup', cleanAdminUser), {
         authEmail: usedAuthEmail,

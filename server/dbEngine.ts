@@ -1179,6 +1179,16 @@ export async function dbCommitTransaction(
           ? readCache.get(op.path)!
           : await mysqlGetDoc(parsed, conn, true);
         const nextData = applyWriteData(existing?.data ?? null, op, nowMs);
+        if (
+          !options?.allowPasswordHashWrite &&
+          parsed.collectionKey === 'users' &&
+          op.type === 'set' &&
+          !op.merge &&
+          existing?.data?.passwordHash &&
+          !nextData.passwordHash
+        ) {
+          nextData.passwordHash = existing.data.passwordHash;
+        }
         await mysqlUpsertDoc(parsed, nextData, conn);
         readCache.set(op.path, {
           id: parsed.id,
@@ -1236,6 +1246,16 @@ export async function dbCommitTransaction(
 
       const existing = bucket[parsed.id] ?? null;
       const nextData = applyWriteData(existing?.data ?? null, op, nowMs);
+      if (
+        !options?.allowPasswordHashWrite &&
+        parsed.collectionKey === 'users' &&
+        op.type === 'set' &&
+        !op.merge &&
+        existing?.data?.passwordHash &&
+        !nextData.passwordHash
+      ) {
+        nextData.passwordHash = existing.data.passwordHash;
+      }
       bucket[parsed.id] = {
         data: nextData,
         version: (existing?.version ?? 0) + 1,
