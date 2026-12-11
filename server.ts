@@ -42,6 +42,61 @@ const SUPERADMIN_USERNAME = 'admin';
 const ADMIN_MAX_DEVICES = 3;
 const ADMIN_SESSION_TTL_MS = 15 * 60 * 1000;
 
+const LOGIN_RATE_WINDOW_MS = 10 * 60 * 1000;
+const LOGIN_RATE_MAX_FAILURES = 10;
+const LOGIN_RATE_BLOCK_MS = 15 * 60 * 1000;
+
+interface LoginRateEntry {
+  failures: number;
+  firstFailureAt: number;
+  blockedUntil: number;
+}
+
+const loginRateMap = new Map<string, LoginRateEntry>();
+
+function getClientIp(req: express.Request): string {
+  const cfIp = String(req.headers['cf-connecting-ip'] || '').trim();
+  if (cfIp) return cfIp;
+  const xff = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  if (xff) return xff;
+  return req.ip || req.socket.remoteAddress || 'unknown';
+}
+
+function getLoginBlockRemainingMs(ip: string): number {
+  const now = Date.now();
+  const entry = loginRateMap.get(ip);
+  if (!entry) return 0;
+  if (entry.blockedUntil > now) return entry.blockedUntil - now;
+  if (now - entry.firstFailureAt > LOGIN_RATE_WINDOW_MS) {
+    loginRateMap.delete(ip);
+  }
+  return 0;
+}
+
+function recordLoginFailure(ip: string): void {
+  const now = Date.now();
+  if (loginRateMap.size > 5000) {
+    for (const [k, v] of loginRateMap.entries()) {
+      if (v.blockedUntil <= now && now - v.firstFailureAt > LOGIN_RATE_WINDOW_MS) {
+        loginRateMap.delete(k);
+      }
+    }
+  }
+  const existing = loginRateMap.get(ip);
+  if (!existing || now - existing.firstFailureAt > LOGIN_RATE_WINDOW_MS) {
+    loginRateMap.set(ip, { failures: 1, firstFailureAt: now, blockedUntil: 0 });
+    return;
+  }
+  existing.failures += 1;
+  if (existing.failures >= LOGIN_RATE_MAX_FAILURES) {
+    existing.blockedUntil = now + LOGIN_RATE_BLOCK_MS;
+  }
+}
+
+function clearLoginFailures(ip: string): void {
+  loginRateMap.delete(ip);
+}
+
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '4mb' }));
@@ -89,6 +144,17 @@ async function startServer() {
 
   // Login with username/email + password (claims first-run admin automatically if bootstrap unset)
   app.post('/api/auth/login', async (req, res) => {
+    const clientIp = getClientIp(req);
+    const blockedMs = getLoginBlockRemainingMs(clientIp);
+    if (blockedMs > 0) {
+      const waitMin = Math.max(1, Math.ceil(blockedMs / 60000));
+      res.status(429).json({
+        code: 'auth/too-many-requests',
+        error: `Terlalu banyak percobaan login gagal. Coba lagi dalam ${waitMin} menit.`,
+      });
+      return;
+    }
+
     try {
       const usernameInput = String(req.body?.username || '').trim();
       const password = String(req.body?.password || '');
@@ -115,6 +181,7 @@ async function startServer() {
       }
 
       if (!userDoc) {
+        recordLoginFailure(clientIp);
         res.status(401).json({
           code: 'auth/invalid-credential',
           error: 'Username atau password salah.',
@@ -124,6 +191,7 @@ async function startServer() {
 
       const storedHash = String(userDoc.data.passwordHash || '');
       if (!verifyPassword(password, storedHash)) {
+        recordLoginFailure(clientIp);
         res.status(401).json({
           code: 'auth/invalid-credential',
           error: 'Username atau password salah.',
@@ -146,6 +214,7 @@ async function startServer() {
         isSuperAdmin,
       });
 
+      clearLoginFailures(clientIp);
       setSessionCookie(req, res, token);
 
       res.json({
@@ -165,6 +234,9 @@ async function startServer() {
       const msg =
         error instanceof Error ? error.message : 'Gagal memproses login.';
       const status = code === 'auth/weak-password' ? 400 : 401;
+      if (status === 401) {
+        recordLoginFailure(clientIp);
+      }
       res.status(status).json({ code, error: msg });
     }
   });
@@ -197,11 +269,23 @@ async function startServer() {
 
   // Reauthenticate current user password (used for Admin 3-device session transfer)
   app.post('/api/auth/reauthenticate', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const clientIp = getClientIp(req);
+    const blockedMs = getLoginBlockRemainingMs(clientIp);
+    if (blockedMs > 0) {
+      const waitMin = Math.max(1, Math.ceil(blockedMs / 60000));
+      res.status(429).json({
+        code: 'auth/too-many-requests',
+        error: `Terlalu banyak percobaan gagal. Coba lagi dalam ${waitMin} menit.`,
+      });
+      return;
+    }
+
     try {
       const actor = req.authActor!;
       const password = String(req.body?.password || '');
       const userDoc = await dbGetDoc(`users/${actor.uid}`);
       if (!userDoc || !verifyPassword(password, String(userDoc.data.passwordHash || ''))) {
+        recordLoginFailure(clientIp);
         res.status(401).json({
           code: 'auth/wrong-password',
           error: 'Password salah. Masukkan password akun Admin Toko yang benar.',
