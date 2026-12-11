@@ -6,7 +6,7 @@ import {
   getCountFromServer,
   getDoc,
   getDocs,
-  handleFirestoreError,
+  handleDbError,
   increment,
   limit,
   orderBy,
@@ -125,7 +125,7 @@ export function ProductsView({ onManageDebt }: ProductsViewProps = {}) {
         }
       },
       (error) => {
-        handleFirestoreError(error, OperationType.LIST, `stores/${storeId}/products`);
+        handleDbError(error, OperationType.LIST, `stores/${storeId}/products`);
       },
     );
   }, [storeId]);
@@ -291,7 +291,7 @@ export function ProductsView({ onManageDebt }: ProductsViewProps = {}) {
           });
         }
       } catch (error) {
-        handleFirestoreError(error, OperationType.LIST, `stores/${storeId}/products`);
+        handleDbError(error, OperationType.LIST, `stores/${storeId}/products`);
       } finally {
         setServerLoading(false);
       }
@@ -596,7 +596,7 @@ export function ProductsView({ onManageDebt }: ProductsViewProps = {}) {
         await fetchServerProductsPage(pageIndex, pageCursors[pageIndex] || null);
       }
     } catch (error) {
-      handleFirestoreError(
+      handleDbError(
         error,
         editingProduct ? OperationType.UPDATE : OperationType.CREATE,
         editingProduct ? `stores/${storeId}/products/${editingProduct.id}` : `stores/${storeId}/products`,
@@ -609,18 +609,8 @@ export function ProductsView({ onManageDebt }: ProductsViewProps = {}) {
   const handleDelete = async (id: string) => {
     if (!storeId) return;
     try {
-      const storageSnap = await getDoc(doc(db, 'system_metrics', 'storage_summary'));
-      trackReads(1);
-      const existingProdDocs = storageSnap.exists()
-        ? Number((storageSnap.data() as { total_docs_produk?: number }).total_docs_produk || 0)
-        : 0;
-
       const batch = writeBatch(db);
       batch.delete(storeProductDocRef(storeId, id));
-      applyMetricsToBatch(batch, {
-        deletes: 1,
-        productsDelta: existingProdDocs > 0 ? -1 : 0,
-      });
       await batch.commit();
       setConfirmDeleteId(null);
       setPageIndex(0);
@@ -628,7 +618,7 @@ export function ProductsView({ onManageDebt }: ProductsViewProps = {}) {
         await fetchServerProductsPage(0, null);
       }
     } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `stores/${storeId}/products/${id}`);
+      handleDbError(error, OperationType.DELETE, `stores/${storeId}/products/${id}`);
     }
   };
 

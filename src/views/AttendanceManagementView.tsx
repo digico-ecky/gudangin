@@ -4,7 +4,7 @@ import {
   type DocumentData,
   getDoc,
   getDocs,
-  handleFirestoreError,
+  handleDbError,
   limit,
   orderBy,
   type Query,
@@ -144,7 +144,7 @@ export function AttendanceManagementView() {
       storeId,
       (list) => setEmployees(list),
       (error) =>
-        handleFirestoreError(error, OperationType.LIST, `stores/${storeId}/employees`),
+        handleDbError(error, OperationType.LIST, `stores/${storeId}/employees`),
     );
   }, [storeId]);
 
@@ -174,7 +174,7 @@ export function AttendanceManagementView() {
           setDoubleScanCooldownMinutes(String(cfg.doubleScanCooldownMinutes ?? 5));
         }
       } catch (error) {
-        handleFirestoreError(error, OperationType.GET, `stores/${storeId}/settings/attendance`);
+        handleDbError(error, OperationType.GET, `stores/${storeId}/settings/attendance`);
       }
     };
     void loadConfig();
@@ -223,7 +223,7 @@ export function AttendanceManagementView() {
       setPeriodLogs(loaded);
       setPageIndex(0);
     } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, `stores/${storeId}/attendanceLogs`);
+      handleDbError(error, OperationType.LIST, `stores/${storeId}/attendanceLogs`);
     } finally {
       setLoadingLogs(false);
     }
@@ -302,7 +302,7 @@ export function AttendanceManagementView() {
       await batch.commit();
       setSavedNotice(true);
     } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `stores/${storeId}/settings/attendance`);
+      handleDbError(error, OperationType.WRITE, `stores/${storeId}/settings/attendance`);
     } finally {
       setSavingConfig(false);
     }
@@ -330,7 +330,7 @@ export function AttendanceManagementView() {
         `Export Excel Presensi & Rekap Gaji "${activeRange.label}" (${periodLogs.length} catatan) berhasil diunduh.`,
       );
     } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, 'export_attendance_excel');
+      handleDbError(error, OperationType.LIST, 'export_attendance_excel');
     } finally {
       setExporting(false);
     }
@@ -552,7 +552,7 @@ export function AttendanceManagementView() {
       );
       await loadPeriodLogs();
     } catch (error) {
-      handleFirestoreError(
+      handleDbError(
         error,
         OperationType.WRITE,
         `stores/${storeId}/attendanceLogs/manual`,

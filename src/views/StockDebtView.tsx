@@ -5,7 +5,7 @@ import {
   getAggregateFromServer,
   getCountFromServer,
   getDocs,
-  handleFirestoreError,
+  handleDbError,
   limit,
   query,
   runTransaction,
@@ -101,7 +101,7 @@ export function StockDebtView({
       },
       (error) => {
         if (!auth.currentUser) return;
-        handleFirestoreError(error, OperationType.LIST, `stores/${storeId}/products`);
+        handleDbError(error, OperationType.LIST, `stores/${storeId}/products`);
       },
     );
   }, [storeId, isStoreAdmin]);
@@ -215,7 +215,7 @@ export function StockDebtView({
         trackReads(3 + Math.max(1, movSnap.docs.length));
       } catch (error) {
         if (!auth.currentUser) return;
-        handleFirestoreError(error, OperationType.LIST, `stores/${storeId}/stockMovements`);
+        handleDbError(error, OperationType.LIST, `stores/${storeId}/stockMovements`);
       } finally {
         setLoading(false);
       }
@@ -395,7 +395,7 @@ export function StockDebtView({
           : 'Gagal menyimpan pelunasan hutang stok.';
       setModalError(msg);
       if (!(error instanceof Error)) {
-        handleFirestoreError(
+        handleDbError(
           error,
           OperationType.UPDATE,
           `stores/${storeId}/stockMovements/${selectedMov.id}`,

@@ -5,7 +5,7 @@ import {
   getAggregateFromServer,
   getCountFromServer,
   getDocs,
-  handleFirestoreError,
+  handleDbError,
   limit,
   orderBy,
   query,
@@ -26,7 +26,6 @@ import {
   RefreshCw,
   TrendingUp,
 } from 'lucide-react';
-import { QuotaMonitorPanel } from '../components/QuotaMonitorPanel';
 import { useAuth } from '../context/AuthContext';
 import {
   applyMetricsToBatch,
@@ -65,7 +64,6 @@ interface DashboardViewProps {
   onNavigateRestock: (productBarcode: string) => void;
   onNavigateProducts: () => void;
   onNavigateReports: () => void;
-  onNavigateQuotaMonitor?: () => void;
 }
 
 interface DayChartEntry {
@@ -81,7 +79,6 @@ export function DashboardView({
   onNavigateRestock,
   onNavigateProducts,
   onNavigateReports,
-  onNavigateQuotaMonitor,
 }: DashboardViewProps) {
   const { userProfile, storeProfile } = useAuth();
   const storeId = userProfile?.storeId || '';
@@ -279,7 +276,7 @@ export function DashboardView({
         trackReads(estReadCount);
       } catch (error) {
         if (!auth.currentUser) return;
-        handleFirestoreError(error, OperationType.LIST, 'dashboard_aggregations');
+        handleDbError(error, OperationType.LIST, 'dashboard_aggregations');
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -335,7 +332,7 @@ export function DashboardView({
         );
       } catch (error) {
         if (!active || !auth.currentUser) return;
-        handleFirestoreError(
+        handleDbError(
           error,
           OperationType.LIST,
           `stores/${storeId}/dailySummaries`,
@@ -519,7 +516,7 @@ export function DashboardView({
       await batch.commit();
       await loadDashboardData(true);
     } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, 'batch_seed');
+      handleDbError(error, OperationType.WRITE, 'batch_seed');
     } finally {
       setSeedingSample(false);
     }
@@ -574,7 +571,7 @@ export function DashboardView({
             Periode Ringkasan Performa
           </p>
           <p className="text-xs text-slate-500">
-            Menampilkan agregasi server langsung untuk <strong className="text-slate-700">{activeRange.label}</strong> (hemat kuota Spark Plan)
+            Menampilkan agregasi server langsung untuk <strong className="text-slate-700">{activeRange.label}</strong>
           </p>
         </div>
 
@@ -653,14 +650,6 @@ export function DashboardView({
             Export Excel Sekarang
           </button>
         </div>
-      )}
-
-      {/* Collapsible Quota Monitor Widget exclusively for Superadmin (username === 'admin') */}
-      {isSuperAdmin && (
-        <QuotaMonitorPanel
-          mode="widget"
-          onOpenFullMonitor={onNavigateQuotaMonitor}
-        />
       )}
 
       {totalSku === 0 && (

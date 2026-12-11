@@ -4,7 +4,7 @@ import {
   getDoc,
   getDocFromServer,
   getDocs,
-  handleFirestoreError,
+  handleDbError,
   limit,
   query,
   serverTimestamp,
@@ -208,7 +208,7 @@ export function AttendanceKioskView({
 
         trackReads(1 + Math.max(1, logsSnap.docs.length));
       } catch (error) {
-        handleFirestoreError(error, OperationType.LIST, `stores/${storeId}/kiosk_init`);
+        handleDbError(error, OperationType.LIST, `stores/${storeId}/kiosk_init`);
       }
     };
     void loadInitial();
@@ -373,7 +373,7 @@ export function AttendanceKioskView({
             applyMetricsToBatch(batch, { writes: 2, attendanceDelta: 1 });
             await batch.commit();
           } catch (error) {
-            handleFirestoreError(
+            handleDbError(
               error,
               OperationType.CREATE,
               `stores/${storeId}/attendanceLogs/${logId}`,
@@ -479,7 +479,7 @@ export function AttendanceKioskView({
             applyMetricsToBatch(batch, { writes: 2 });
             await batch.commit();
           } catch (error) {
-            handleFirestoreError(
+            handleDbError(
               error,
               OperationType.UPDATE,
               `stores/${storeId}/attendanceLogs/${logId}`,

@@ -78,7 +78,7 @@ export function cacheActiveResellersFromList(
 
 /**
  * Fetches active resellers for packing scan dropdown, served from sessionStorage
- * cache whenever available so repeated scans cost 0 Firestore reads.
+ * cache whenever available so repeated scans avoid extra database reads.
  */
 export async function getActiveResellersCached(
   storeId: string,

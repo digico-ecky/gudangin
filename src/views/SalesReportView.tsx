@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   type DocumentData,
   getDocs,
-  handleFirestoreError,
+  handleDbError,
   limit,
   orderBy,
   type Query,
@@ -295,7 +295,7 @@ export function SalesReportView() {
       setMovHasMore(movSnap.docs.length > PAGE_SIZE);
       setLastMovCursor(movDocs.length > 0 ? movDocs[movDocs.length - 1] : null);
     } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, `stores/${storeId}/dailySummaries`);
+      handleDbError(error, OperationType.LIST, `stores/${storeId}/dailySummaries`);
     } finally {
       setLoading(false);
     }
@@ -329,7 +329,7 @@ export function SalesReportView() {
       setOrdersHasMore(snap.docs.length > PAGE_SIZE);
       setLastOrderCursor(slice.length > 0 ? slice[slice.length - 1] : lastOrderCursor);
     } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, `stores/${storeId}/salesOrders`);
+      handleDbError(error, OperationType.LIST, `stores/${storeId}/salesOrders`);
     } finally {
       setLoadingMoreOrders(false);
     }
@@ -359,7 +359,7 @@ export function SalesReportView() {
       setMovHasMore(snap.docs.length > PAGE_SIZE);
       setLastMovCursor(slice.length > 0 ? slice[slice.length - 1] : lastMovCursor);
     } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, `stores/${storeId}/stockMovements`);
+      handleDbError(error, OperationType.LIST, `stores/${storeId}/stockMovements`);
     } finally {
       setLoadingMoreMovs(false);
     }
@@ -721,7 +721,7 @@ export function SalesReportView() {
           : `Backup Excel "${activeRange.label}" (${exportOrders.length} resi, ${exportMovements.length} mutasi) berhasil diunduh.`,
       );
     } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, 'export_sales_excel');
+      handleDbError(error, OperationType.LIST, 'export_sales_excel');
     } finally {
       setExporting(false);
     }
@@ -768,7 +768,7 @@ export function SalesReportView() {
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       if (msg.includes('permission') || msg.includes('PERMISSION_DENIED')) {
-        handleFirestoreError(error, OperationType.WRITE, `stores/${storeId}/dailySummaries`);
+        handleDbError(error, OperationType.WRITE, `stores/${storeId}/dailySummaries`);
       }
       setErrorMsg(msg);
       setVoidTarget(null);

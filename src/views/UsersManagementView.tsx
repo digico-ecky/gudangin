@@ -5,7 +5,7 @@ import {
   doc,
   getDoc,
   getDocs,
-  handleFirestoreError,
+  handleDbError,
   limit,
   query,
   serverTimestamp,
@@ -130,7 +130,7 @@ export function UsersManagementView({
       trackReads(Math.max(1, snap.docs.length));
       setUsers(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as UserAccount));
     } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, 'users');
+      handleDbError(error, OperationType.LIST, 'users');
     } finally {
       setLoading(false);
     }
@@ -379,7 +379,7 @@ export function UsersManagementView({
       });
       await loadUsers();
     } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `users/${editingUser.id}`);
+      handleDbError(error, OperationType.UPDATE, `users/${editingUser.id}`);
     } finally {
       setSavingEdit(false);
     }
@@ -404,7 +404,7 @@ export function UsersManagementView({
       });
       await loadUsers();
     } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `users/${u.id}`);
+      handleDbError(error, OperationType.UPDATE, `users/${u.id}`);
     }
   };
 
@@ -430,7 +430,7 @@ export function UsersManagementView({
         text: `User "${u.username}" telah dihapus dan username-nya siap digunakan kembali.`,
       });
     } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `users/${u.id}`);
+      handleDbError(error, OperationType.DELETE, `users/${u.id}`);
     }
   };
 

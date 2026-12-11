@@ -199,13 +199,6 @@ export function canAccessCollection(
   if (parsed.collectionKey === 'username_lookup') {
     return actor.role === 'admin' || mode === 'read';
   }
-  if (
-    parsed.collectionKey === 'quota_daily' ||
-    parsed.collectionKey === 'storage_summary' ||
-    parsed.collectionKey === 'system_metrics'
-  ) {
-    return true;
-  }
   return false;
 }
 
@@ -239,14 +232,6 @@ export async function canAccessDoc(
     const target = await dbGetDoc(docPath);
     if (!target) return true;
     return String(target.data.storeId || '') === actor.storeId;
-  }
-
-  if (
-    parsed.collectionKey === 'quota_daily' ||
-    parsed.collectionKey === 'storage_summary' ||
-    parsed.collectionKey === 'system_metrics'
-  ) {
-    return true;
   }
 
   return false;

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   db,
   getDocs,
-  handleFirestoreError,
+  handleDbError,
   limit,
   orderBy,
   query,
@@ -86,7 +86,7 @@ export function ResellersView() {
         setLoading(isLoading);
       },
       (error) => {
-        handleFirestoreError(error, OperationType.LIST, `stores/${storeId}/resellers`);
+        handleDbError(error, OperationType.LIST, `stores/${storeId}/resellers`);
       },
     );
   }, [storeId]);
@@ -130,7 +130,7 @@ export function ResellersView() {
         snap.docs.map((d) => ({ id: d.id, ...d.data() }) as DailySummary),
       );
     } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, `stores/${storeId}/dailySummaries`);
+      handleDbError(error, OperationType.LIST, `stores/${storeId}/dailySummaries`);
     } finally {
       setLoadingPerf(false);
     }
@@ -317,7 +317,7 @@ export function ResellersView() {
           : `Channel/reseller "${cleanName}" berhasil ditambahkan dan siap dipilih pada menu Penjualan.`,
       );
     } catch (error) {
-      handleFirestoreError(
+      handleDbError(
         error,
         editing ? OperationType.UPDATE : OperationType.CREATE,
         editing
@@ -345,7 +345,7 @@ export function ResellersView() {
         `Status channel "${r.name}" diubah menjadi ${nextState ? 'Aktif' : 'Nonaktif'}.`,
       );
     } catch (error) {
-      handleFirestoreError(
+      handleDbError(
         error,
         OperationType.UPDATE,
         `stores/${storeId}/resellers/${r.id}`,
@@ -364,7 +364,7 @@ export function ResellersView() {
       setConfirmDeleteId(null);
       setNotice(`Channel/reseller "${r.name}" telah dihapus.`);
     } catch (error) {
-      handleFirestoreError(
+      handleDbError(
         error,
         OperationType.DELETE,
         `stores/${storeId}/resellers/${r.id}`,

@@ -8,16 +8,6 @@ import type {
 export const SUPERADMIN_USERNAME = 'admin';
 export const PLATFORM_STORE_ID = 'platform';
 
-export const SPARK_LIMITS = {
-  DAILY_READS: 50000,
-  DAILY_WRITES: 20000,
-  DAILY_DELETES: 20000,
-  STORAGE_BYTES: 1024 * 1024 * 1024, // 1 GiB (1.024 MiB)
-  STORAGE_MB: 1024,
-  BYTES_PER_PRODUCT: 700,
-  BYTES_PER_LOG: 550,
-} as const;
-
 export function slugifyStoreId(name: string): string {
   const base = name
     .trim()

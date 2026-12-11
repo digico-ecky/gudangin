@@ -10,7 +10,6 @@ import {
   Boxes,
   Building2,
   Clock,
-  Database,
   FileSignature,
   IdCard,
   LayoutDashboard,
@@ -29,7 +28,6 @@ import {
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GudangInBrand } from './components/GudangInBrand';
 import { LoginScreen } from './components/LoginScreen';
-import { QuotaMonitorPanel } from './components/QuotaMonitorPanel';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import {
   type CachedStoreSummary,
@@ -67,12 +65,11 @@ type AdminTab =
   | 'employees'
   | 'attendanceAdmin'
   | 'kiosk'
-  | 'users'
-  | 'quotaMonitor';
+  | 'users';
 
 function AppWorkspace() {
   const {
-    firebaseUser,
+    authUser,
     userProfile,
     storeProfile,
     isSuperAdmin,
@@ -102,7 +99,7 @@ function AppWorkspace() {
 
   const allowedTabs = useMemo<AdminTab[]>(() => {
     if (isSuperAdmin) {
-      return ['stores', 'contract', 'quotaMonitor'];
+      return ['stores', 'contract'];
     }
     const list: AdminTab[] = [];
     if (hasStok) {
@@ -186,7 +183,7 @@ function AppWorkspace() {
     );
   }
 
-  if (!firebaseUser || !userProfile) {
+  if (!authUser || !userProfile) {
     return <LoginScreen />;
   }
 
@@ -388,9 +385,6 @@ function AppWorkspace() {
     if (activeTab === 'contract') {
       return { id: 'contract' as AdminTab, label: 'Buat Kontrak Kerja Sama' };
     }
-    if (activeTab === 'quotaMonitor') {
-      return { id: 'quotaMonitor' as AdminTab, label: 'Monitor Kuota & Kapasitas Database' };
-    }
     return storeNavItems.find((n) => n.id === activeTab && n.enabled) || {
       id: allowedTabs[0],
       label: 'Workspace Toko',
@@ -516,30 +510,6 @@ function AppWorkspace() {
           </div>
         </div>
       )}
-
-      {/* Bottom-most Superadmin-only Quota Monitor Menu */}
-      {isSuperAdmin && (
-        <div className="pt-4 border-t border-slate-200">
-          <p className="px-3 text-[11px] font-semibold text-slate-400 mb-2">
-            Khusus Superadmin
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('quotaMonitor');
-              if (closeOnPick) setMobileMenuOpen(false);
-            }}
-            className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-              activeTab === 'quotaMonitor'
-                ? 'bg-orange-50 text-orange-700 font-semibold'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-          >
-            <Database className="w-4 h-4 shrink-0" />
-            <span className="truncate">Monitor Kuota DB</span>
-          </button>
-        </div>
-      )}
     </nav>
   );
 
@@ -547,7 +517,6 @@ function AppWorkspace() {
     ? [
         { id: 'stores' as AdminTab, label: 'Toko', icon: Building2 },
         { id: 'contract' as AdminTab, label: 'Kontrak', icon: FileSignature },
-        { id: 'quotaMonitor' as AdminTab, label: 'Kuota DB', icon: Database },
       ]
     : [
         ...(hasStok
@@ -716,10 +685,6 @@ function AppWorkspace() {
 
           {isSuperAdmin && activeTab === 'contract' && (
             <ContractGeneratorView stores={superadminStoresCache} />
-          )}
-
-          {isSuperAdmin && activeTab === 'quotaMonitor' && (
-            <QuotaMonitorPanel mode="full" />
           )}
 
           {!isSuperAdmin && hasStok && activeTab === 'dashboard' && (

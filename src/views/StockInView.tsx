@@ -3,7 +3,7 @@ import {
   db,
   doc,
   getDocs,
-  handleFirestoreError,
+  handleDbError,
   increment,
   limit,
   orderBy,
@@ -339,7 +339,7 @@ export function StockInView({
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       if (msg.includes('permission') || msg.includes('PERMISSION_DENIED')) {
-        handleFirestoreError(
+        handleDbError(
           error,
           OperationType.WRITE,
           `stores/${storeId}/products/${matchedProduct.id}`,
@@ -378,7 +378,7 @@ export function StockInView({
         .slice(0, 30);
       setInboundLogs(items);
     } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, `stores/${storeId}/stockMovements`);
+      handleDbError(error, OperationType.LIST, `stores/${storeId}/stockMovements`);
     } finally {
       setLoadingHistory(false);
     }
@@ -408,7 +408,7 @@ export function StockInView({
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       if (msg.includes('permission') || msg.includes('PERMISSION_DENIED')) {
-        handleFirestoreError(error, OperationType.WRITE, `stores/${storeId}/dailySummaries`);
+        handleDbError(error, OperationType.WRITE, `stores/${storeId}/dailySummaries`);
       }
       setFeedback({ type: 'error', message: msg });
       setVoidTarget(null);

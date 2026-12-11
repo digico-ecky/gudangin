@@ -7,7 +7,7 @@ import {
   type DocumentData,
   getDoc,
   getDocs,
-  handleFirestoreError,
+  handleDbError,
   limit,
   orderBy,
   query,
@@ -209,7 +209,7 @@ export function SuperadminStoresView({ onStoresCacheChange }: SuperadminStoresVi
       saveSuperadminStoresSessionCache(summaryList);
       onStoresCacheChange?.(summaryList);
     } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, 'stores');
+      handleDbError(error, OperationType.LIST, 'stores');
     } finally {
       setLoading(false);
     }
@@ -326,7 +326,7 @@ export function SuperadminStoresView({ onStoresCacheChange }: SuperadminStoresVi
         orphanUserIds.push(uDoc.id);
       }
 
-      // 2. Create Firebase Auth user; if email-already-in-use (from a previously deleted store/user),
+      // 2. Create auth user; if email-already-in-use (from a previously deleted store/user),
       // automatically allocate a clean alias authEmail while preserving login username via username_lookup.
       let usedAuthEmail = usernameToEmail(cleanAdminUser);
       let newAdminUid: string;
@@ -498,7 +498,7 @@ export function SuperadminStoresView({ onStoresCacheChange }: SuperadminStoresVi
       });
       await loadStores();
     } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `stores/${editingStore.id}`);
+      handleDbError(error, OperationType.UPDATE, `stores/${editingStore.id}`);
     } finally {
       setSavingEdit(false);
     }
@@ -524,7 +524,7 @@ export function SuperadminStoresView({ onStoresCacheChange }: SuperadminStoresVi
       });
       await loadStores();
     } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `stores/${store.id}`);
+      handleDbError(error, OperationType.UPDATE, `stores/${store.id}`);
     }
   };
 
@@ -546,7 +546,7 @@ export function SuperadminStoresView({ onStoresCacheChange }: SuperadminStoresVi
       });
       await loadStores();
     } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `stores/${store.id}`);
+      handleDbError(error, OperationType.UPDATE, `stores/${store.id}`);
     }
   };
 
@@ -569,7 +569,7 @@ export function SuperadminStoresView({ onStoresCacheChange }: SuperadminStoresVi
       });
       await loadStores();
     } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `users/${store.adminUid}`);
+      handleDbError(error, OperationType.UPDATE, `users/${store.adminUid}`);
     }
   };
 
@@ -654,7 +654,7 @@ export function SuperadminStoresView({ onStoresCacheChange }: SuperadminStoresVi
         text: `Toko "${store.name}", seluruh akun penggunanya, dan datanya di database telah dihapus bersih. Username dapat digunakan kembali.`,
       });
     } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `stores/${store.id}`);
+      handleDbError(error, OperationType.DELETE, `stores/${store.id}`);
     }
   };
 

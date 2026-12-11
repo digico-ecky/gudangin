@@ -22,7 +22,7 @@ interface StoreLoginGreeting {
 
 export function LoginScreen() {
   const {
-    firebaseUser,
+    authUser,
     loadingAuthAction,
     authError,
     needsEmailPasswordSetup,
@@ -202,7 +202,7 @@ export function LoginScreen() {
               </div>
             )}
 
-            {firebaseUser && adminDeviceTransferChallenge ? (
+            {authUser && adminDeviceTransferChallenge ? (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -328,7 +328,7 @@ export function LoginScreen() {
                   </button>
                 </div>
               </form>
-            ) : firebaseUser && accessDeniedReason ? (
+            ) : authUser && accessDeniedReason ? (
               <div className="mt-6 p-4 rounded-lg border border-amber-300 bg-amber-50">
                 <p className="text-sm font-semibold text-amber-900">
                   Akses Akun Tidak Aktif

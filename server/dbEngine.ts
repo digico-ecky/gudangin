@@ -246,48 +246,6 @@ const TABLE_SPECS: Record<string, TableSpec> = {
       updatedAt: { col: 'updated_at', kind: 'timestamp' },
     },
   },
-  quota_daily: {
-    table: 'quota_daily',
-    hasStoreId: false,
-    timestampFields: new Set(['updatedAt']),
-    cols: {
-      dateKey: { col: 'date_key', kind: 'string' },
-      reads: { col: 'reads_count', kind: 'number' },
-      writes: { col: 'writes_count', kind: 'number' },
-      deletes: { col: 'deletes_count', kind: 'number' },
-      updatedAt: { col: 'updated_at', kind: 'timestamp' },
-    },
-  },
-  storage_summary: {
-    table: 'storage_summary',
-    hasStoreId: false,
-    timestampFields: new Set(['lastCalibratedAt', 'updatedAt']),
-    cols: {
-      total_docs_produk: { col: 'total_docs_produk', kind: 'number' },
-      total_docs_transaksi: { col: 'total_docs_transaksi', kind: 'number' },
-      total_docs_absen: { col: 'total_docs_absen', kind: 'number' },
-      estimated_bytes: { col: 'estimated_bytes', kind: 'number' },
-      lastCalibratedAt: { col: 'last_calibrated_at', kind: 'timestamp' },
-      updatedAt: { col: 'updated_at', kind: 'timestamp' },
-    },
-  },
-  system_metrics: {
-    table: 'system_metrics',
-    hasStoreId: false,
-    timestampFields: new Set(['lastCalibratedAt', 'updatedAt']),
-    cols: {
-      dateKey: { col: 'date_key', kind: 'string' },
-      reads: { col: 'reads_count', kind: 'number' },
-      writes: { col: 'writes_count', kind: 'number' },
-      deletes: { col: 'deletes_count', kind: 'number' },
-      total_docs_produk: { col: 'total_docs_produk', kind: 'number' },
-      total_docs_transaksi: { col: 'total_docs_transaksi', kind: 'number' },
-      total_docs_absen: { col: 'total_docs_absen', kind: 'number' },
-      estimated_bytes: { col: 'estimated_bytes', kind: 'number' },
-      lastCalibratedAt: { col: 'last_calibrated_at', kind: 'timestamp' },
-      updatedAt: { col: 'updated_at', kind: 'timestamp' },
-    },
-  },
 };
 
 export interface ParsedCollection {

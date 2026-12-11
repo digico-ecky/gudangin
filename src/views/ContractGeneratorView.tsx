@@ -35,7 +35,7 @@ const MODULE_ABSENSI_LABEL = 'Modul Absensi QR & Lembur Karyawan';
 export function ContractGeneratorView({ stores = [] }: ContractGeneratorViewProps) {
   const previewRef = useRef<HTMLDivElement | null>(null);
 
-  // Use Superadmin stores already in memory or sessionStorage cache (0 extra Firestore reads)
+  // Use Superadmin stores already in memory or sessionStorage cache
   const availableStores = useMemo<CachedStoreSummary[]>(() => {
     if (stores.length > 0) return stores;
     return loadSuperadminStoresSessionCache();

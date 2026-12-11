@@ -205,7 +205,7 @@ function isLegacySerializedTimestamp(val: unknown): val is { __fsTimestampMs: nu
   );
 }
 
-function isFirestoreTimestampLike(val: unknown): val is { toMillis: () => number } {
+function isTimestampLike(val: unknown): val is { toMillis: () => number } {
   return (
     typeof val === 'object' &&
     val !== null &&
@@ -214,22 +214,22 @@ function isFirestoreTimestampLike(val: unknown): val is { toMillis: () => number
   );
 }
 
-export function encodeFirestoreValue(val: unknown): unknown {
+export function encodeDbValue(val: unknown): unknown {
   if (val === null || val === undefined) return val;
-  if (val instanceof Timestamp || isFirestoreTimestampLike(val)) {
+  if (val instanceof Timestamp || isTimestampLike(val)) {
     return new Date(val.toMillis()).toISOString();
   }
   if (val instanceof Date) {
     return val.toISOString();
   }
   if (Array.isArray(val)) {
-    return val.map((item) => encodeFirestoreValue(item));
+    return val.map((item) => encodeDbValue(item));
   }
   if (typeof val === 'object') {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
       if (v !== undefined) {
-        out[k] = encodeFirestoreValue(v);
+        out[k] = encodeDbValue(v);
       }
     }
     return out;
@@ -237,7 +237,7 @@ export function encodeFirestoreValue(val: unknown): unknown {
   return val;
 }
 
-export function decodeFirestoreValue(val: unknown): unknown {
+export function decodeDbValue(val: unknown): unknown {
   if (val === null || val === undefined) return val;
   if (isLegacySerializedTimestamp(val)) {
     return Timestamp.fromMillis(val.__fsTimestampMs);
@@ -249,13 +249,13 @@ export function decodeFirestoreValue(val: unknown): unknown {
     }
   }
   if (Array.isArray(val)) {
-    return val.map((item) => decodeFirestoreValue(item));
+    return val.map((item) => decodeDbValue(item));
   }
   if (typeof val === 'object') {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
       if (v !== undefined) {
-        out[k] = decodeFirestoreValue(v);
+        out[k] = decodeDbValue(v);
       }
     }
     return out;
@@ -264,11 +264,11 @@ export function decodeFirestoreValue(val: unknown): unknown {
 }
 
 function encodeDocData(data: DocumentData): Record<string, unknown> {
-  return encodeFirestoreValue(data) as Record<string, unknown>;
+  return encodeDbValue(data) as Record<string, unknown>;
 }
 
 function decodeDocData(data: Record<string, unknown>): Record<string, unknown> {
-  return decodeFirestoreValue(data) as Record<string, unknown>;
+  return decodeDbValue(data) as Record<string, unknown>;
 }
 
 export function getStoreLastBackupInfo(storeId: string): StoreBackupLocalRecord | null {
@@ -1068,7 +1068,7 @@ export function parseAndValidateBackupFile(rawJson: string): ParsedBackupPreview
 
 function ensureTimestamp(val: unknown): Timestamp {
   if (val instanceof Timestamp) return val;
-  if (isFirestoreTimestampLike(val)) return Timestamp.fromMillis(val.toMillis());
+  if (isTimestampLike(val)) return Timestamp.fromMillis(val.toMillis());
   return Timestamp.now();
 }
 

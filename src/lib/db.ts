@@ -1,5 +1,5 @@
 import { auth, getAuthBearerToken } from './mysqlAuth';
-import { type FirestoreErrorInfo, OperationType } from '../types';
+import { type DbErrorInfo, OperationType } from '../types';
 
 export class Timestamp {
   readonly seconds: number;
@@ -685,12 +685,12 @@ export function onSnapshot<T = DocumentData>(
   };
 }
 
-export function handleFirestoreError(
+export function handleDbError(
   error: unknown,
   operationType: OperationType,
   path: string | null,
 ): never {
-  const errInfo: FirestoreErrorInfo = {
+  const errInfo: DbErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
       userId: auth.currentUser?.uid,

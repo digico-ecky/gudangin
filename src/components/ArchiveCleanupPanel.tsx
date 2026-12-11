@@ -18,7 +18,7 @@ import {
   purgeMonthArchiveRecords,
   type RetentionMonths,
 } from '../lib/archiveCleanup';
-import { handleFirestoreError } from '../lib/db';
+import { handleDbError } from '../lib/db';
 import { getMonthBackupTimestamp } from '../lib/quotaTracker';
 import { getRollingArchiveMonths } from '../lib/utils';
 import { OperationType } from '../types';
@@ -113,7 +113,7 @@ export function ArchiveCleanupPanel({
       const nextStats = await countMonthArchiveRecords(storeId, domain, selectedMonth);
       setStats(nextStats);
     } catch (error) {
-      handleFirestoreError(
+      handleDbError(
         error,
         OperationType.LIST,
         `stores/${storeId}/archive_count_${domain}`,
@@ -168,7 +168,7 @@ export function ArchiveCleanupPanel({
           : `Arsip Excel bulan ${selectedMonth.label} (${res.exportedCount.toLocaleString('id-ID')} baris data) berhasil diunduh. Tombol hapus bulan ini sekarang aktif.`,
       });
     } catch (error) {
-      handleFirestoreError(
+      handleDbError(
         error,
         OperationType.LIST,
         `stores/${storeId}/archive_export_${domain}`,
@@ -222,7 +222,7 @@ export function ArchiveCleanupPanel({
         onCleaned?.();
       }
     } catch (error) {
-      handleFirestoreError(
+      handleDbError(
         error,
         OperationType.DELETE,
         `stores/${storeId}/archive_purge_${domain}`,

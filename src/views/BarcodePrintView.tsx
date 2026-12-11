@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   type DocumentData,
   getDocs,
-  handleFirestoreError,
+  handleDbError,
   limit,
   orderBy,
   query,
@@ -59,7 +59,7 @@ export function BarcodePrintView() {
         setCatalogReachedLimit(reachedLimit);
       },
       (error) => {
-        handleFirestoreError(error, OperationType.LIST, `stores/${storeId}/products`);
+        handleDbError(error, OperationType.LIST, `stores/${storeId}/products`);
       },
     );
   }, [storeId]);
@@ -142,7 +142,7 @@ export function BarcodePrintView() {
           });
         }
       } catch (error) {
-        handleFirestoreError(error, OperationType.LIST, `stores/${storeId}/products`);
+        handleDbError(error, OperationType.LIST, `stores/${storeId}/products`);
       } finally {
         setServerLoading(false);
       }

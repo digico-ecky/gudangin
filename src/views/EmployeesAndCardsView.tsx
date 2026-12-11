@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   db,
-  handleFirestoreError,
+  handleDbError,
   serverTimestamp,
   writeBatch,
 } from '../lib/db';
@@ -59,7 +59,7 @@ export function EmployeesAndCardsView() {
         setLoading(isLoading);
       },
       (error) => {
-        handleFirestoreError(error, OperationType.LIST, `stores/${storeId}/employees`);
+        handleDbError(error, OperationType.LIST, `stores/${storeId}/employees`);
       },
     );
   }, [storeId]);
@@ -154,7 +154,7 @@ export function EmployeesAndCardsView() {
         setPageIndex(0);
       }
     } catch (error) {
-      handleFirestoreError(
+      handleDbError(
         error,
         editingEmployee ? OperationType.UPDATE : OperationType.CREATE,
         editingEmployee
@@ -177,7 +177,7 @@ export function EmployeesAndCardsView() {
       applyMetricsToBatch(batch, { writes: 1 });
       await batch.commit();
     } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `stores/${storeId}/employees/${emp.id}`);
+      handleDbError(error, OperationType.UPDATE, `stores/${storeId}/employees/${emp.id}`);
     }
   };
 
@@ -191,7 +191,7 @@ export function EmployeesAndCardsView() {
 
       setConfirmDeleteId(null);
     } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `stores/${storeId}/employees/${id}`);
+      handleDbError(error, OperationType.DELETE, `stores/${storeId}/employees/${id}`);
     }
   };
 

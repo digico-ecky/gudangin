@@ -19,7 +19,7 @@ import {
   db,
   doc,
   getDoc,
-  handleFirestoreError,
+  handleDbError,
   onSnapshot,
   runTransaction,
   serverTimestamp,
@@ -68,7 +68,7 @@ export interface AdminDeviceTransferChallenge {
 }
 
 interface AuthContextValue {
-  firebaseUser: User | null;
+  authUser: User | null;
   userProfile: UserAccount | null;
   storeProfile: StoreAccount | null;
   isSuperAdmin: boolean;
@@ -111,7 +111,7 @@ function evaluateGraceLock(store: StoreAccount | null, fallbackName: string): Gr
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [authUser, setAuthUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserAccount | null>(null);
   const [storeProfile, setStoreProfile] = useState<StoreAccount | null>(null);
   const [graceLockInfo, setGraceLockInfo] = useState<GraceLockInfo | null>(null);
@@ -140,7 +140,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       existingUserSnap = await getDoc(userDocRef);
     } catch (error) {
-      handleFirestoreError(error, OperationType.GET, `users/${user.uid}`);
+      handleDbError(error, OperationType.GET, `users/${user.uid}`);
     }
 
     let resolvedUser: UserAccount | null = null;
@@ -153,7 +153,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         bootstrapSnap = await getDoc(bootstrapRef);
       } catch (error) {
-        handleFirestoreError(error, OperationType.GET, 'system/bootstrap');
+        handleDbError(error, OperationType.GET, 'system/bootstrap');
       }
 
       if (!bootstrapSnap || !bootstrapSnap.exists()) {
@@ -194,7 +194,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             resolvedUser = { id: createdSnap.id, ...createdSnap.data() } as UserAccount;
           }
         } catch (error) {
-          handleFirestoreError(error, OperationType.WRITE, 'system/bootstrap');
+          handleDbError(error, OperationType.WRITE, 'system/bootstrap');
         }
       }
     }
@@ -332,7 +332,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           activeDeviceLabel: txResult.summary.activeDeviceLabel,
         };
       } catch (error) {
-        handleFirestoreError(error, OperationType.UPDATE, `users/${user.uid}`);
+        handleDbError(error, OperationType.UPDATE, `users/${user.uid}`);
       }
     } else {
       // Staff & Attendance remain strictly locked 1 Gadget 1 Akun
@@ -360,7 +360,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             activeDeviceLabel: localDeviceLabel,
           };
         } catch (error) {
-          handleFirestoreError(error, OperationType.UPDATE, `users/${user.uid}`);
+          handleDbError(error, OperationType.UPDATE, `users/${user.uid}`);
         }
       }
     }
@@ -433,7 +433,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     const unsubAuth = onAuthStateChanged(auth, async (user) => {
-      setFirebaseUser(user);
+      setAuthUser(user);
       setAuthError(null);
       if (user) {
         try {
@@ -786,7 +786,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     password: string,
     targetSessionIdToReplace?: string,
   ) => {
-    if (!firebaseUser || !adminDeviceTransferChallenge) {
+    if (!authUser || !adminDeviceTransferChallenge) {
       setAuthError('Sesi verifikasi tidak ditemukan. Silakan login ulang.');
       return;
     }
@@ -802,7 +802,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const localTabSessionId = getOrCreateAdminTabSessionId();
       const localDeviceLabel = getDeviceShortLabel();
-      const userDocRef = doc(db, 'users', firebaseUser.uid);
+      const userDocRef = doc(db, 'users', authUser.uid);
 
       await runTransaction(db, async (transaction) => {
         const snap = await transaction.get(userDocRef);
@@ -848,7 +848,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       markAdminTabAuthAlive();
       freshSignInRef.current = true;
       setAdminDeviceTransferChallenge(null);
-      await resolveUserProfile(firebaseUser);
+      await resolveUserProfile(authUser);
     } catch (error) {
       const code =
         typeof error === 'object' && error !== null && 'code' in error
@@ -888,7 +888,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOutUser = async () => {
     setLoadingAuthAction(true);
     manualSignOutRef.current = true;
-    const currentUser = firebaseUser;
+    const currentUser = authUser;
     const currentProfile = userProfile;
     clearMasterDataCaches();
     setUserProfile(null);
@@ -949,15 +949,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const refreshProfile = async () => {
-    if (firebaseUser) {
-      await resolveUserProfile(firebaseUser);
+    if (authUser) {
+      await resolveUserProfile(authUser);
     }
   };
 
   return (
     <AuthContext.Provider
       value={{
-        firebaseUser,
+        authUser,
         userProfile,
         storeProfile,
         isSuperAdmin,
