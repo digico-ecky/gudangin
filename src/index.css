@@ -1,0 +1,274 @@
+@import "tailwindcss";
+
+@theme {
+  --font-brand: "Outfit", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #f8fafc;
+    color: #0f172a;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  table,
+  th,
+  td {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.font-brand {
+  font-family: var(--font-brand);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  @page {
+    margin: 8mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-area {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  .contract-paper {
+    width: 100% !important;
+    min-height: auto !important;
+    padding: 6mm 8mm !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}
+
+/* Formal A4 Contract Paper Styles (hex-only to avoid Tailwind v4 oklch parsing errors in html2canvas) */
+.contract-paper {
+  width: 210mm;
+  min-height: 297mm;
+  background-color: #ffffff;
+  color: #111827;
+  font-family: Georgia, "Times New Roman", Times, serif;
+  font-size: 11pt;
+  line-height: 1.55;
+  padding: 18mm 18mm 18mm 18mm;
+  box-sizing: border-box;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+}
+
+.contract-paper * {
+  box-sizing: border-box;
+  border-color: #cbd5e1;
+}
+
+.contract-doc-header {
+  text-align: center;
+  border-bottom: 2px solid #111827;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+.contract-doc-title {
+  font-family: Georgia, "Times New Roman", Times, serif;
+  font-size: 13pt;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #111827;
+  margin: 0;
+  line-height: 1.35;
+}
+
+.contract-doc-number {
+  font-family: Georgia, "Times New Roman", Times, serif;
+  font-size: 10.5pt;
+  font-weight: 700;
+  color: #1f2937;
+  margin-top: 5px;
+}
+
+.contract-lead {
+  text-align: justify;
+  margin: 0 0 12px 0;
+}
+
+.contract-party-box {
+  margin-bottom: 10px;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.contract-party-heading {
+  font-family: Georgia, "Times New Roman", Times, serif;
+  font-size: 10.5pt;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 4px 0;
+}
+
+.contract-identity-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.5pt;
+  margin-bottom: 6px;
+}
+
+.contract-identity-table td {
+  padding: 2px 4px 2px 0;
+  vertical-align: top;
+  color: #111827;
+}
+
+.contract-identity-label {
+  width: 155px;
+  color: #374151;
+}
+
+.contract-identity-colon {
+  width: 14px;
+  text-align: center;
+}
+
+.contract-clause {
+  margin-top: 12px;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.contract-clause-title {
+  font-family: Georgia, "Times New Roman", Times, serif;
+  font-size: 11pt;
+  font-weight: 700;
+  text-align: center;
+  color: #111827;
+  margin: 0 0 4px 0;
+  line-height: 1.35;
+}
+
+.contract-clause-body {
+  text-align: justify;
+  margin: 0;
+}
+
+.contract-list {
+  margin: 4px 0 0 18px;
+  padding: 0;
+  list-style-type: decimal;
+}
+
+.contract-list li {
+  margin-bottom: 4px;
+  text-align: justify;
+}
+
+.contract-module-line {
+  background-color: #f8fafc;
+  border: 1px solid #cbd5e1;
+  padding: 6px 10px;
+  margin: 6px 0;
+  font-size: 10.5pt;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.contract-module-active {
+  font-weight: 700;
+  color: #111827;
+}
+
+.contract-module-strike {
+  text-decoration: line-through;
+  color: #6b7280;
+}
+
+.contract-bank-box {
+  background-color: #f9fafb;
+  border: 1px solid #cbd5e1;
+  padding: 6px 10px;
+  margin: 6px 0;
+  font-size: 10.5pt;
+}
+
+.contract-signature-block {
+  margin-top: 18px;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.contract-signature-date {
+  text-align: right;
+  margin-bottom: 10px;
+  font-size: 10.5pt;
+}
+
+.contract-signature-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  text-align: center;
+  font-size: 10.5pt;
+}
+
+.contract-stamp-box {
+  width: 118px;
+  height: 54px;
+  margin: 14px auto 12px auto;
+  border: 1px dashed #9ca3af;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8.5pt;
+  color: #6b7280;
+  font-style: italic;
+}
+
+.contract-sign-name {
+  font-weight: 700;
+  text-decoration: underline;
+  color: #111827;
+  margin: 0;
+}
+
+.contract-sign-role {
+  font-size: 9.5pt;
+  color: #374151;
+  margin: 2px 0 0 0;
+}
+
+.contract-sign-party {
+  margin: 0;
+  font-weight: 700;
+  color: #111827;
+}
+
+.contract-sign-org {
+  margin: 2px 0 0 0;
+  font-size: 9.5pt;
+  color: #374151;
+}
+

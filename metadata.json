@@ -1,0 +1,6 @@
+{
+  "name": "StokKu UMKM - Manajemen Stok Shopee & Absensi Karyawan",
+  "description": "Aplikasi web manajemen stok barang UMKM Shopee berbasis MySQL dengan barcode 1D otomatis, scan resi Shopee, analitik harian, notifikasi stok menipis, serta absensi karyawan QR scanner dan hitung lembur otomatis.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
