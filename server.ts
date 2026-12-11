@@ -6,10 +6,13 @@ import {
   bootstrapSuperadminIfNeeded,
   canAccessCollection,
   canAccessDoc,
+  clearSessionCookie,
   findUserForLogin,
+  getTokenFromRequest,
   hashPassword,
   normalizeUsername,
   requireAuth,
+  setSessionCookie,
   signAuthToken,
   verifyPassword,
   type AuthenticatedRequest,
@@ -143,6 +146,8 @@ async function startServer() {
         isSuperAdmin,
       });
 
+      setSessionCookie(req, res, token);
+
       res.json({
         token,
         user: {
@@ -164,13 +169,24 @@ async function startServer() {
     }
   });
 
+  // Logout and clear session cookie
+  app.post('/api/auth/logout', (req, res) => {
+    clearSessionCookie(req, res);
+    res.json({ ok: true });
+  });
+
   // Verify current session
-  app.get('/api/auth/me', requireAuth, (req: AuthenticatedRequest, res) => {
+  app.get('/api/auth/me', requireAuth, async (req: AuthenticatedRequest, res) => {
     const actor = req.authActor!;
+    const existingToken = getTokenFromRequest(req);
+    const liveUser = await dbGetDoc(`users/${actor.uid}`).catch(() => null);
+    const displayName = String(liveUser?.data.displayName || actor.username);
     res.json({
+      token: existingToken,
       user: {
         uid: actor.uid,
         email: actor.email,
+        displayName,
         username: actor.username,
         role: actor.role,
         storeId: actor.storeId,

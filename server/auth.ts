@@ -13,6 +13,60 @@ import type { AuthTokenPayload, UserRole } from './types.ts';
 const SUPERADMIN_USERNAME = 'admin';
 const PLATFORM_STORE_ID = 'platform';
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+export const SESSION_COOKIE_NAME = 'gudangin_session';
+
+function isSecureRequest(req: Request): boolean {
+  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  return req.secure || proto === 'https';
+}
+
+export function setSessionCookie(req: Request, res: Response, token: string): void {
+  const maxAgeSec = Math.floor(TOKEN_TTL_MS / 1000);
+  const parts = [
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${maxAgeSec}`,
+  ];
+  if (isSecureRequest(req)) {
+    parts.push('Secure');
+  }
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+export function clearSessionCookie(req: Request, res: Response): void {
+  const parts = [
+    `${SESSION_COOKIE_NAME}=`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=0',
+  ];
+  if (isSecureRequest(req)) {
+    parts.push('Secure');
+  }
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+export function getTokenFromRequest(req: Request): string {
+  const header = req.headers.authorization || '';
+  if (header.startsWith('Bearer ')) {
+    const bearer = header.slice(7).trim();
+    if (bearer) return bearer;
+  }
+  const cookieHeader = req.headers.cookie || '';
+  if (!cookieHeader) return '';
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const name = part.slice(0, idx).trim();
+    if (name === SESSION_COOKIE_NAME) {
+      return decodeURIComponent(part.slice(idx + 1).trim());
+    }
+  }
+  return '';
+}
 
 // Ephemeral in-memory fallback signing key if SESSION_SECRET is not provided via env
 const SESSION_SECRET =
@@ -90,8 +144,7 @@ export async function requireAuth(
   res: Response,
   next: NextFunction,
 ): Promise<void> {
-  const header = req.headers.authorization || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  const token = getTokenFromRequest(req);
   const verified = verifyAuthToken(token);
   if (!verified) {
     res.status(401).json({ error: 'Sesi tidak valid atau telah berakhir.' });

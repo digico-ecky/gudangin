@@ -12,12 +12,74 @@ export interface AppAuthInstance {
 
 type AuthListener = (user: AppAuthUser | null) => void;
 
-// Held strictly in JS memory (never localStorage or sessionStorage)
+// Active session hydrated from HttpOnly cookie via /api/auth/me
 let activeToken = '';
 let activeUser: AppAuthUser | null = null;
+let sessionHydrated = false;
+let sessionHydrationPromise: Promise<void> | null = null;
 
 const authStateListeners = new Set<AuthListener>();
 const idTokenListeners = new Set<AuthListener>();
+
+function buildAuthUser(
+  user: { uid: string; email: string; displayName: string; username: string },
+  token: string,
+): AppAuthUser {
+  const tokenCopy = token;
+  return {
+    uid: user.uid,
+    email: user.email,
+    displayName: user.displayName,
+    username: user.username,
+    getIdToken: async () => activeToken || tokenCopy,
+  };
+}
+
+function hydrateSession(): Promise<void> {
+  if (sessionHydrated) return Promise.resolve();
+  if (sessionHydrationPromise) return sessionHydrationPromise;
+
+  sessionHydrationPromise = (async () => {
+    try {
+      const res = await fetch('/api/auth/me', {
+        method: 'GET',
+        credentials: 'same-origin',
+      });
+      if (!res.ok) {
+        activeToken = '';
+        activeUser = null;
+        return;
+      }
+      const payload = (await res.json().catch(() => ({}))) as {
+        token?: string;
+        user?: { uid: string; email: string; displayName?: string; username: string };
+      };
+      if (payload.token && payload.user?.uid) {
+        activeToken = payload.token;
+        activeUser = buildAuthUser(
+          {
+            uid: payload.user.uid,
+            email: payload.user.email,
+            displayName: payload.user.displayName || payload.user.username,
+            username: payload.user.username,
+          },
+          payload.token,
+        );
+      } else {
+        activeToken = '';
+        activeUser = null;
+      }
+    } catch {
+      activeToken = '';
+      activeUser = null;
+    } finally {
+      sessionHydrated = true;
+      sessionHydrationPromise = null;
+    }
+  })();
+
+  return sessionHydrationPromise;
+}
 
 export const auth: AppAuthInstance = {
   get currentUser() {
@@ -51,7 +113,15 @@ export function onAuthStateChanged(
   callback: AuthListener,
 ): () => void {
   authStateListeners.add(callback);
-  queueMicrotask(() => callback(activeUser));
+  if (sessionHydrated) {
+    queueMicrotask(() => callback(activeUser));
+  } else {
+    void hydrateSession().then(() => {
+      if (authStateListeners.has(callback)) {
+        callback(activeUser);
+      }
+    });
+  }
   return () => {
     authStateListeners.delete(callback);
   };
@@ -62,7 +132,15 @@ export function onIdTokenChanged(
   callback: AuthListener,
 ): () => void {
   idTokenListeners.add(callback);
-  queueMicrotask(() => callback(activeUser));
+  if (sessionHydrated) {
+    queueMicrotask(() => callback(activeUser));
+  } else {
+    void hydrateSession().then(() => {
+      if (idTokenListeners.has(callback)) {
+        callback(activeUser);
+      }
+    });
+  }
   return () => {
     idTokenListeners.delete(callback);
   };
@@ -74,6 +152,7 @@ export async function signInWithCredentialsApi(
 ): Promise<AppAuthUser> {
   const res = await fetch('/api/auth/login', {
     method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, password }),
   });
@@ -92,14 +171,8 @@ export async function signInWithCredentialsApi(
   }
 
   activeToken = payload.token;
-  const tokenCopy = payload.token;
-  activeUser = {
-    uid: payload.user.uid,
-    email: payload.user.email,
-    displayName: payload.user.displayName,
-    username: payload.user.username,
-    getIdToken: async () => activeToken || tokenCopy,
-  };
+  activeUser = buildAuthUser(payload.user, payload.token);
+  sessionHydrated = true;
   notifyAuthListeners();
   return activeUser;
 }
@@ -107,9 +180,10 @@ export async function signInWithCredentialsApi(
 export async function reauthenticateUserApi(password: string): Promise<void> {
   const res = await fetch('/api/auth/reauthenticate', {
     method: 'POST',
+    credentials: 'same-origin',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${activeToken}`,
+      ...(activeToken ? { Authorization: `Bearer ${activeToken}` } : {}),
     },
     body: JSON.stringify({ password }),
   });
@@ -130,9 +204,10 @@ export async function createSecondaryUserAccount(
 ): Promise<string> {
   const res = await fetch('/api/auth/create-user', {
     method: 'POST',
+    credentials: 'same-origin',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${activeToken}`,
+      ...(activeToken ? { Authorization: `Bearer ${activeToken}` } : {}),
     },
     body: JSON.stringify({ email, password }),
   });
@@ -155,9 +230,10 @@ export async function updatePassword(
 ): Promise<void> {
   const res = await fetch('/api/auth/update-password', {
     method: 'POST',
+    credentials: 'same-origin',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${activeToken}`,
+      ...(activeToken ? { Authorization: `Bearer ${activeToken}` } : {}),
     },
     body: JSON.stringify({ newPassword }),
   });
@@ -173,7 +249,16 @@ export async function updatePassword(
 }
 
 export async function signOut(_authInstance?: AppAuthInstance): Promise<void> {
+  try {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      credentials: 'same-origin',
+    });
+  } catch {
+    // Ignore network error on logout
+  }
   activeToken = '';
   activeUser = null;
+  sessionHydrated = true;
   notifyAuthListeners();
 }
