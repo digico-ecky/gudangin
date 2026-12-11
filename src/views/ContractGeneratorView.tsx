@@ -305,7 +305,7 @@ export function ContractGeneratorView({ stores = [] }: ContractGeneratorViewProp
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <span>Superadmin</span>
             <span aria-hidden="true">·</span>
-            <span>0 Firestore Read (Data Lokal &amp; Cache Sesi)</span>
+            <span>Data Lokal &amp; Cache Sesi</span>
           </div>
           <h2 className="mt-0.5 text-base font-bold text-slate-900">
             Generator Kontrak Kerja Sama (SPK GudangIn)

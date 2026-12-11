@@ -651,7 +651,7 @@ export function SuperadminStoresView({ onStoresCacheChange }: SuperadminStoresVi
       setStores((prev) => prev.filter((s) => s.id !== store.id));
       setFeedback({
         type: 'success',
-        text: `Toko "${store.name}", seluruh akun penggunanya, dan datanya di Firestore telah dihapus bersih. Username dapat digunakan kembali.`,
+        text: `Toko "${store.name}", seluruh akun penggunanya, dan datanya di database telah dihapus bersih. Username dapat digunakan kembali.`,
       });
     } catch (error) {
       handleFirestoreError(error, OperationType.DELETE, `stores/${store.id}`);
@@ -902,7 +902,7 @@ export function SuperadminStoresView({ onStoresCacheChange }: SuperadminStoresVi
         <p className="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 flex items-center gap-2">
           <CalendarClock className="w-3.5 h-3.5 text-orange-600 shrink-0" />
           <span>
-            <strong>Pengingat Kuota Harian:</strong> Kuota harian Firestore di-reset setiap <strong>sekitar pukul 14.00–15.00 WIB</strong>, sehingga disarankan melakukan <em>Export Full Backup JSON</em> atau <em>Backup Inkremental</em> di luar jam sibuk operasional gudang.
+            <strong>Pengingat Backup:</strong> Disarankan melakukan <em>Export Full Backup JSON</em> atau <em>Backup Inkremental</em> secara berkala di luar jam sibuk operasional gudang.
           </span>
         </p>
       </div>
@@ -1784,7 +1784,7 @@ export function SuperadminStoresView({ onStoresCacheChange }: SuperadminStoresVi
                   </div>
 
                   <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 leading-relaxed">
-                    <strong>Catatan Restore Aman:</strong> Dokumen dengan ID sama ditimpa ke versi backup dan dokumen yang hilang dibuat ulang otomatis. Akun Firebase Authentication proyek ini tetap bisa langsung login kembali.
+                    <strong>Catatan Restore Aman:</strong> Dokumen dengan ID sama ditimpa ke versi backup dan dokumen yang hilang dibuat ulang otomatis. Akun pengguna yang sudah terdaftar tetap bisa langsung login kembali.
                   </div>
                 </div>
               )}

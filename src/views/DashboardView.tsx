@@ -667,10 +667,10 @@ export function DashboardView({
         <div className="bg-white border border-orange-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 className="text-base font-semibold text-slate-900">
-              Database Firestore Masih Kosong
+              Database Masih Kosong
             </h2>
             <p className="text-xs text-slate-600 mt-0.5">
-              Klik tombol di samping untuk mengisi 4 contoh barang, 2 data karyawan QR, dan jadwal lembur awal ke Firestore.
+              Klik tombol di samping untuk mengisi 4 contoh barang, 2 data karyawan QR, dan jadwal lembur awal ke database.
             </p>
           </div>
           <button

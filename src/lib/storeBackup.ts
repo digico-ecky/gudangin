@@ -1326,7 +1326,7 @@ export async function restoreFromParsedBackup(
   }
 
   onProgress?.({
-    stage: 'Menyelaraskan statistik penyimpanan Firestore...',
+    stage: 'Menyelaraskan statistik penyimpanan database...',
     completedDocs,
     totalDocs,
     currentBatch: totalBatches,

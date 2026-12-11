@@ -138,7 +138,7 @@ export function AttendanceKioskView({
     trackReads(1);
     const serverTs = clockSnap.data()?.serverNow as Timestamp | undefined;
     if (!serverTs?.toDate) {
-      throw new Error('Waktu server Firestore tidak tersedia.');
+      throw new Error('Waktu server tidak tersedia.');
     }
     const serverDate = serverTs.toDate();
     serverOffsetMsRef.current = serverDate.getTime() - Date.now();
@@ -304,7 +304,7 @@ export function AttendanceKioskView({
             employeeCode: employee.employeeCode,
             timeRecorded: '--:--',
             detail:
-              'Absensi memerlukan koneksi internet aktif agar jam tercatat langsung dari server Firestore.',
+              'Absensi memerlukan koneksi internet aktif agar jam tercatat langsung dari server.',
           });
           setScanInput('');
           return;
@@ -684,7 +684,7 @@ export function AttendanceKioskView({
                 }
               >
                 {serverTimeSynced
-                  ? 'Waktu Server Firestore Aktif'
+                  ? 'Waktu Server Aktif'
                   : 'Menyinkronkan Waktu Server...'}
               </span>
             </p>
