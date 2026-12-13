@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   getCountFromServer,
   query,
@@ -36,20 +36,52 @@ import {
 import { flushPendingReads, trackReads } from './lib/quotaTracker';
 import { storeProductsCol } from './lib/storeRefs';
 import { formatDateShortID } from './lib/utils';
-import { AttendanceKioskView } from './views/AttendanceKioskView';
-import { AttendanceManagementView } from './views/AttendanceManagementView';
-import { BarcodePrintView } from './views/BarcodePrintView';
-import { ContractGeneratorView } from './views/ContractGeneratorView';
-import { DashboardView } from './views/DashboardView';
-import { EmployeesAndCardsView } from './views/EmployeesAndCardsView';
-import { ProductsView } from './views/ProductsView';
-import { ResellersView } from './views/ResellersView';
-import { SalesEntryView } from './views/SalesEntryView';
-import { SalesReportView } from './views/SalesReportView';
-import { StockDebtView } from './views/StockDebtView';
-import { StockInView } from './views/StockInView';
-import { SuperadminStoresView } from './views/SuperadminStoresView';
-import { UsersManagementView } from './views/UsersManagementView';
+const AttendanceKioskView = lazy(() =>
+  import('./views/AttendanceKioskView').then((m) => ({ default: m.AttendanceKioskView })),
+);
+const AttendanceManagementView = lazy(() =>
+  import('./views/AttendanceManagementView').then((m) => ({ default: m.AttendanceManagementView })),
+);
+const BarcodePrintView = lazy(() =>
+  import('./views/BarcodePrintView').then((m) => ({ default: m.BarcodePrintView })),
+);
+const ContractGeneratorView = lazy(() =>
+  import('./views/ContractGeneratorView').then((m) => ({ default: m.ContractGeneratorView })),
+);
+const DashboardView = lazy(() =>
+  import('./views/DashboardView').then((m) => ({ default: m.DashboardView })),
+);
+const EmployeesAndCardsView = lazy(() =>
+  import('./views/EmployeesAndCardsView').then((m) => ({ default: m.EmployeesAndCardsView })),
+);
+const ProductsView = lazy(() =>
+  import('./views/ProductsView').then((m) => ({ default: m.ProductsView })),
+);
+const ResellersView = lazy(() =>
+  import('./views/ResellersView').then((m) => ({ default: m.ResellersView })),
+);
+const SalesEntryView = lazy(() =>
+  import('./views/SalesEntryView').then((m) => ({ default: m.SalesEntryView })),
+);
+const SalesReportView = lazy(() =>
+  import('./views/SalesReportView').then((m) => ({ default: m.SalesReportView })),
+);
+const StockDebtView = lazy(() =>
+  import('./views/StockDebtView').then((m) => ({ default: m.StockDebtView })),
+);
+const StockInView = lazy(() =>
+  import('./views/StockInView').then((m) => ({ default: m.StockInView })),
+);
+const SuperadminStoresView = lazy(() =>
+  import('./views/SuperadminStoresView').then((m) => ({ default: m.SuperadminStoresView })),
+);
+const UsersManagementView = lazy(() =>
+  import('./views/UsersManagementView').then((m) => ({ default: m.UsersManagementView })),
+);
+
+const VIEW_LOADING_FALLBACK = (
+  <div className="py-12 text-center text-xs font-medium text-slate-500">Memuat tampilan...</div>
+);
 
 type AdminTab =
   | 'stores'
@@ -248,7 +280,11 @@ function AppWorkspace() {
         </div>
       );
     }
-    return <AttendanceKioskView isStandaloneKiosk={true} />;
+    return (
+      <Suspense fallback={VIEW_LOADING_FALLBACK}>
+        <AttendanceKioskView isStandaloneKiosk={true} />
+      </Suspense>
+    );
   }
 
   // Staff Gudang restricted mode: Scan Barang Keluar (Resi Shopee), Barang Masuk, & Riwayat Scan
@@ -347,7 +383,9 @@ function AppWorkspace() {
             </div>
           </div>
 
-          {staffTab === 'sales' ? <SalesEntryView /> : <StockInView />}
+          <Suspense fallback={VIEW_LOADING_FALLBACK}>
+            {staffTab === 'sales' ? <SalesEntryView /> : <StockInView />}
+          </Suspense>
         </main>
       </div>
     );
@@ -679,71 +717,73 @@ function AppWorkspace() {
 
         {/* Viewport Content */}
         <main className="p-4 sm:p-6 pb-20 lg:pb-8 max-w-[1400px] w-full mx-auto flex-1">
-          {isSuperAdmin && activeTab === 'stores' && (
-            <SuperadminStoresView onStoresCacheChange={setSuperadminStoresCache} />
-          )}
+          <Suspense fallback={VIEW_LOADING_FALLBACK}>
+            {isSuperAdmin && activeTab === 'stores' && (
+              <SuperadminStoresView onStoresCacheChange={setSuperadminStoresCache} />
+            )}
 
-          {isSuperAdmin && activeTab === 'contract' && (
-            <ContractGeneratorView stores={superadminStoresCache} />
-          )}
+            {isSuperAdmin && activeTab === 'contract' && (
+              <ContractGeneratorView stores={superadminStoresCache} />
+            )}
 
-          {!isSuperAdmin && hasStok && activeTab === 'dashboard' && (
-            <DashboardView
-              onNavigateRestock={(barcode) => {
-                setPrefillRestockBarcode(barcode);
-                setActiveTab('stockIn');
-              }}
-              onNavigateProducts={() => setActiveTab('products')}
-              onNavigateReports={() => setActiveTab('reports')}
-            />
-          )}
+            {!isSuperAdmin && hasStok && activeTab === 'dashboard' && (
+              <DashboardView
+                onNavigateRestock={(barcode) => {
+                  setPrefillRestockBarcode(barcode);
+                  setActiveTab('stockIn');
+                }}
+                onNavigateProducts={() => setActiveTab('products')}
+                onNavigateReports={() => setActiveTab('reports')}
+              />
+            )}
 
-          {!isSuperAdmin && hasStok && activeTab === 'products' && (
-            <ProductsView
-              onManageDebt={(product) => {
-                setDebtProductFilter({ id: product.id, name: product.name });
-                setActiveTab('stockDebt');
-              }}
-            />
-          )}
+            {!isSuperAdmin && hasStok && activeTab === 'products' && (
+              <ProductsView
+                onManageDebt={(product) => {
+                  setDebtProductFilter({ id: product.id, name: product.name });
+                  setActiveTab('stockDebt');
+                }}
+              />
+            )}
 
-          {!isSuperAdmin && hasStok && activeTab === 'barcode' && <BarcodePrintView />}
+            {!isSuperAdmin && hasStok && activeTab === 'barcode' && <BarcodePrintView />}
 
-          {!isSuperAdmin && hasStok && activeTab === 'sales' && <SalesEntryView />}
+            {!isSuperAdmin && hasStok && activeTab === 'sales' && <SalesEntryView />}
 
-          {!isSuperAdmin && hasStok && activeTab === 'stockIn' && (
-            <StockInView
-              prefillBarcode={prefillRestockBarcode}
-              onClearPrefill={() => setPrefillRestockBarcode('')}
-            />
-          )}
+            {!isSuperAdmin && hasStok && activeTab === 'stockIn' && (
+              <StockInView
+                prefillBarcode={prefillRestockBarcode}
+                onClearPrefill={() => setPrefillRestockBarcode('')}
+              />
+            )}
 
-          {!isSuperAdmin && hasStok && role === 'admin' && activeTab === 'resellers' && (
-            <ResellersView />
-          )}
+            {!isSuperAdmin && hasStok && role === 'admin' && activeTab === 'resellers' && (
+              <ResellersView />
+            )}
 
-          {!isSuperAdmin && hasStok && role === 'admin' && activeTab === 'stockDebt' && (
-            <StockDebtView
-              initialProductFilter={debtProductFilter}
-              onClearProductFilter={() => setDebtProductFilter(null)}
-            />
-          )}
+            {!isSuperAdmin && hasStok && role === 'admin' && activeTab === 'stockDebt' && (
+              <StockDebtView
+                initialProductFilter={debtProductFilter}
+                onClearProductFilter={() => setDebtProductFilter(null)}
+              />
+            )}
 
-          {!isSuperAdmin && hasStok && activeTab === 'reports' && <SalesReportView />}
+            {!isSuperAdmin && hasStok && activeTab === 'reports' && <SalesReportView />}
 
-          {!isSuperAdmin && hasAbsensi && activeTab === 'employees' && (
-            <EmployeesAndCardsView />
-          )}
+            {!isSuperAdmin && hasAbsensi && activeTab === 'employees' && (
+              <EmployeesAndCardsView />
+            )}
 
-          {!isSuperAdmin && hasAbsensi && activeTab === 'attendanceAdmin' && (
-            <AttendanceManagementView />
-          )}
+            {!isSuperAdmin && hasAbsensi && activeTab === 'attendanceAdmin' && (
+              <AttendanceManagementView />
+            )}
 
-          {!isSuperAdmin && hasAbsensi && activeTab === 'kiosk' && (
-            <AttendanceKioskView isStandaloneKiosk={false} />
-          )}
+            {!isSuperAdmin && hasAbsensi && activeTab === 'kiosk' && (
+              <AttendanceKioskView isStandaloneKiosk={false} />
+            )}
 
-          {!isSuperAdmin && activeTab === 'users' && <UsersManagementView />}
+            {!isSuperAdmin && activeTab === 'users' && <UsersManagementView />}
+          </Suspense>
         </main>
 
         {/* Mobile Bottom Quick Nav */}

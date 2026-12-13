@@ -18,6 +18,7 @@ import {
   exportAttendanceReportToExcel,
   exportSalesReportToExcel,
 } from './excelExport';
+import { getCachedStoreEmployees } from './masterDataCache';
 import {
   applyMetricsToBatch,
   flushPendingReads,
@@ -196,7 +197,6 @@ export async function downloadMonthArchiveExcel(params: {
   );
   const logs = attDocs.map((d) => ({ id: d.id, ...d.data() }) as AttendanceLog);
 
-  const { getCachedStoreEmployees } = await import('./masterDataCache');
   await exportAttendanceReportToExcel({
     periodLabel,
     fileName: `arsip-presensi-lembur-${storeId}-${month.monthKey}.xlsx`,

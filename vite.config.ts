@@ -33,6 +33,24 @@ export default defineConfig(() => {
         '@': path.resolve(__dirname, '.'),
       },
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+            if (id.includes('html2pdf') || id.includes('jspdf') || id.includes('html2canvas')) {
+              return 'vendor-pdf';
+            }
+            if (id.includes('html5-qrcode')) return 'vendor-qr-scanner';
+            if (id.includes('write-excel-file')) return 'vendor-excel';
+            if (id.includes('jsbarcode') || id.includes('qrcode.react')) return 'vendor-barcode';
+            if (id.includes('lucide-react') || id.includes('motion')) return 'vendor-ui';
+            if (id.includes('react-dom') || id.includes('/react/')) return 'vendor-react';
+            return undefined;
+          },
+        },
+      },
+    },
     server: {
       allowedHosts: true as const,
       // HMR is disabled in AI Studio via DISABLE_HMR env var.

@@ -5,6 +5,7 @@ import mysql from 'mysql2/promise';
 import type { Pool, PoolConnection, RowDataPacket } from 'mysql2/promise';
 import type {
   AggregateRequestBody,
+  AuthTokenPayload,
   QueryFilterInput,
   QueryOrderInput,
   QueryRequestBody,
@@ -30,6 +31,9 @@ interface TableSpec {
   timestampFields: Set<string>;
 }
 
+// Legacy Firestore quota/metrics collections (`storage_summary`, `quota_daily`,
+// `system_metrics`) were deprecated permanently during the MySQL migration and
+// intentionally remain outside TABLE_SPECS so parseCollectionPath rejects them (HTTP 400).
 const TABLE_SPECS: Record<string, TableSpec> = {
   stores: {
     table: 'stores',
@@ -474,11 +478,24 @@ function compareDocs(a: StoredDoc, b: StoredDoc, orders: QueryOrderInput[]): num
 export function sanitizeUserDocForClient(
   collectionKey: string,
   doc: StoredDoc,
+  actor?: AuthTokenPayload,
 ): StoredDoc {
-  if (collectionKey !== 'users') return doc;
-  const copy = { ...doc.data };
-  delete copy.passwordHash;
-  return { id: doc.id, data: copy, version: doc.version };
+  if (collectionKey === 'users') {
+    const copy = { ...doc.data };
+    delete copy.passwordHash;
+    return { id: doc.id, data: copy, version: doc.version };
+  }
+  if (
+    collectionKey === 'username_lookup' &&
+    actor &&
+    !actor.isSuperAdmin &&
+    String(doc.data.storeId || '') !== actor.storeId
+  ) {
+    const copy = { ...doc.data };
+    delete copy.authEmail;
+    return { id: doc.id, data: copy, version: doc.version };
+  }
+  return doc;
 }
 
 // ============================================================================

@@ -14,6 +14,7 @@ import {
   writeBatch,
 } from '../lib/db';
 import { Html5Qrcode } from 'html5-qrcode';
+import { safeStopQrScanner } from '../lib/qrScanner';
 import {
   Camera,
   CameraOff,
@@ -604,14 +605,7 @@ export function AttendanceKioskView({
       window.clearTimeout(timer);
       const instance = cameraScannerRef.current;
       cameraScannerRef.current = null;
-      if (instance) {
-        instance
-          .stop()
-          .then(() => instance.clear())
-          .catch(() => {
-            // Safe cleanup when camera failed to initialize
-          });
-      }
+      safeStopQrScanner(instance);
     };
   }, [cameraEnabled, cameraElementId]);
 

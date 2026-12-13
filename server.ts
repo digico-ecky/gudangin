@@ -31,6 +31,7 @@ import {
 } from './server/dbEngine.ts';
 import type {
   AggregateRequestBody,
+  AuthTokenPayload,
   QueryRequestBody,
   TransactionCommitBody,
   UserRole,
@@ -303,7 +304,7 @@ async function startServer() {
   app.post('/api/auth/create-user', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const actor = req.authActor!;
-      if (!actor.isSuperAdmin && actor.role !== 'admin') {
+      if (!actor.isSuperAdmin && (actor.role !== 'admin' || !actor.storeId || actor.storeId === 'platform')) {
         res.status(403).json({ error: 'Tidak memiliki izin membuat akun pengguna.' });
         return;
       }
@@ -312,6 +313,15 @@ async function startServer() {
       const password = String(req.body?.password || '');
       if (!email || !email.includes('@')) {
         res.status(400).json({ code: 'auth/invalid-email', error: 'Format email akun tidak valid.' });
+        return;
+      }
+      const derivedUsername = normalizeUsername(email.split('@')[0] || '');
+      if (derivedUsername.length < 2) {
+        res.status(400).json({ code: 'auth/invalid-email', error: 'Prefix username pada email minimal 2 karakter.' });
+        return;
+      }
+      if (!actor.isSuperAdmin && derivedUsername === SUPERADMIN_USERNAME) {
+        res.status(403).json({ error: 'Username "admin" hanya diperuntukkan bagi Superadmin.' });
         return;
       }
       if (password.length < 6) {
@@ -347,10 +357,10 @@ async function startServer() {
               path: `users/${newUid}`,
               data: {
                 uid: newUid,
-                username: email.split('@')[0],
+                username: derivedUsername,
                 email,
                 passwordHash,
-                displayName: email.split('@')[0],
+                displayName: derivedUsername,
                 role: 'staff',
                 storeId: actor.isSuperAdmin ? '' : actor.storeId,
                 isActive: true,
@@ -480,7 +490,7 @@ async function startServer() {
         res.json({ exists: false, id: parsed.id, data: null, version: 0 });
         return;
       }
-      const clean = sanitizeUserDocForClient(parsed.collectionKey, doc);
+      const clean = sanitizeUserDocForClient(parsed.collectionKey, doc, actor);
       res.json({
         exists: true,
         id: clean.id,
@@ -494,33 +504,56 @@ async function startServer() {
     }
   });
 
+  function isValidWriteOp(op: unknown): op is WriteOp {
+    if (typeof op !== 'object' || op === null) return false;
+    const candidate = op as Partial<WriteOp>;
+    return (
+      typeof candidate.path === 'string' &&
+      (candidate.type === 'set' || candidate.type === 'update' || candidate.type === 'delete')
+    );
+  }
+
+  function scopeReadBody<T extends { collectionPath: string; filters?: QueryRequestBody['filters'] }>(
+    actor: AuthTokenPayload,
+    body: T,
+  ): { ok: true; collectionKey: string; scopedBody: T } | { ok: false; status: number; error: string } {
+    const parsed = parseCollectionPath(body.collectionPath);
+    if (!canAccessCollection(actor, body.collectionPath, 'read')) {
+      return { ok: false, status: 403, error: 'Akses koleksi ditolak.' };
+    }
+    if (!actor.isSuperAdmin && parsed.collectionKey === 'users') {
+      const rawFilters = Array.isArray(body.filters) ? body.filters : [];
+      for (const f of rawFilters) {
+        if (f.field === 'storeId' && (f.op !== '==' || String(f.value || '') !== actor.storeId)) {
+          return { ok: false, status: 403, error: 'Akses data user lintas toko ditolak.' };
+        }
+      }
+      const scopedFilters = [
+        ...rawFilters.filter((f) => f.field !== 'storeId'),
+        { field: 'storeId' as const, op: '==' as const, value: actor.storeId },
+      ];
+      return {
+        ok: true,
+        collectionKey: parsed.collectionKey,
+        scopedBody: { ...body, filters: scopedFilters },
+      };
+    }
+    return { ok: true, collectionKey: parsed.collectionKey, scopedBody: body };
+  }
+
   app.post('/api/db/query', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const actor = req.authActor!;
       const body = req.body as QueryRequestBody;
-      const parsed = parseCollectionPath(body.collectionPath);
-      if (!canAccessCollection(actor, body.collectionPath, 'read')) {
-        res.status(403).json({ error: 'Akses koleksi ditolak.' });
+      const scoped = scopeReadBody(actor, body);
+      if (!scoped.ok) {
+        res.status(scoped.status).json({ error: scoped.error });
         return;
       }
 
-      // Scope non-superadmin users query to own storeId
-      const effectiveBody: QueryRequestBody = { ...body };
-      if (!actor.isSuperAdmin && parsed.collectionKey === 'users') {
-        const filters = [...(body.filters || [])];
-        if (actor.role === 'admin' && actor.storeId) {
-          if (!filters.some((f) => f.field === 'storeId')) {
-            filters.push({ field: 'storeId', op: '==', value: actor.storeId });
-          }
-        } else {
-          filters.push({ field: 'uid', op: '==', value: actor.uid });
-        }
-        effectiveBody.filters = filters;
-      }
-
-      const docs = await dbQuery(effectiveBody);
+      const docs = await dbQuery(scoped.scopedBody);
       res.json({
-        docs: docs.map((d) => sanitizeUserDocForClient(parsed.collectionKey, d)),
+        docs: docs.map((d) => sanitizeUserDocForClient(scoped.collectionKey, d, actor)),
       });
     } catch (error) {
       res.status(400).json({
@@ -533,12 +566,12 @@ async function startServer() {
     try {
       const actor = req.authActor!;
       const body = req.body as AggregateRequestBody;
-      parseCollectionPath(body.collectionPath);
-      if (!canAccessCollection(actor, body.collectionPath, 'read')) {
-        res.status(403).json({ error: 'Akses agregasi ditolak.' });
+      const scoped = scopeReadBody(actor, body);
+      if (!scoped.ok) {
+        res.status(scoped.status).json({ error: scoped.error });
         return;
       }
-      const result = await dbAggregate(body);
+      const result = await dbAggregate(scoped.scopedBody);
       res.json({ data: result });
     } catch (error) {
       res.status(400).json({
@@ -556,7 +589,11 @@ async function startServer() {
         return;
       }
       for (const op of writes) {
-        const allowed = await canAccessDoc(actor, op.path, 'write');
+        if (!isValidWriteOp(op)) {
+          res.status(400).json({ error: 'Operasi batch tidak valid.' });
+          return;
+        }
+        const allowed = await canAccessDoc(actor, op.path, 'write', op);
         if (!allowed) {
           res.status(403).json({ error: `Akses tulis ditolak untuk ${op.path}` });
           return;
@@ -583,7 +620,11 @@ async function startServer() {
         }
       }
       for (const op of body.writes || []) {
-        const allowed = await canAccessDoc(actor, op.path, 'write');
+        if (!isValidWriteOp(op)) {
+          res.status(400).json({ error: 'Operasi transaksi tidak valid.' });
+          return;
+        }
+        const allowed = await canAccessDoc(actor, op.path, 'write', op);
         if (!allowed) {
           res.status(403).json({ error: `Akses tulis transaksi ditolak untuk ${op.path}` });
           return;

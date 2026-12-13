@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
 import { Camera, X } from 'lucide-react';
+import { safeStopQrScanner } from '../lib/qrScanner';
 
 interface CameraScannerModalProps {
   isOpen: boolean;
@@ -65,14 +66,7 @@ export function CameraScannerModal({
       window.clearTimeout(timer);
       const instance = scannerRef.current;
       scannerRef.current = null;
-      if (instance) {
-        instance
-          .stop()
-          .then(() => instance.clear())
-          .catch(() => {
-            // Safe cleanup when camera failed to initialize
-          });
-      }
+      safeStopQrScanner(instance);
     };
   }, [isOpen, containerId, onDetected, onClose]);
 

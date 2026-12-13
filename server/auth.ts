@@ -8,7 +8,7 @@ import {
   parseCollectionPath,
   parseDocPath,
 } from './dbEngine.ts';
-import type { AuthTokenPayload, UserRole } from './types.ts';
+import type { AuthTokenPayload, UserRole, WriteOp } from './types.ts';
 
 const SUPERADMIN_USERNAME = 'admin';
 const PLATFORM_STORE_ID = 'platform';
@@ -178,6 +178,176 @@ export function normalizeUsername(username: string): string {
   return username.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
 }
 
+const UNSAFE_WRITE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const SELF_SESSION_ONLY_FIELDS = new Set([
+  'activeDeviceId',
+  'activeDeviceLabel',
+  'activeSessionAt',
+  'updatedAt',
+]);
+const SELF_ADMIN_ALLOWED_FIELDS = new Set([
+  'activeSessions',
+  'activeDeviceId',
+  'activeDeviceLabel',
+  'activeSessionAt',
+  'updatedAt',
+  'displayName',
+  'username',
+  'role',
+  'isActive',
+]);
+const SELF_FORBIDDEN_FIELDS = new Set(['passwordHash', 'storeId', 'uid', 'email']);
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function hasUnsafeWriteKeys(
+  data: Record<string, unknown>,
+  forbiddenKeys?: Set<string>,
+): boolean {
+  for (const key of Object.keys(data)) {
+    if (key.includes('.') || UNSAFE_WRITE_KEYS.has(key)) return true;
+    if (forbiddenKeys?.has(key)) return true;
+  }
+  return false;
+}
+
+function hasValidStoreScope(actor: AuthTokenPayload): boolean {
+  return Boolean(actor.storeId) && actor.storeId !== PLATFORM_STORE_ID;
+}
+
+async function canWriteSelfUserDoc(
+  actor: AuthTokenPayload,
+  docPath: string,
+  writeOp?: WriteOp,
+): Promise<boolean> {
+  if (!writeOp || writeOp.type === 'delete') return false;
+  if (writeOp.type === 'set' && !writeOp.merge) return false;
+  if (!isPlainRecord(writeOp.data)) return false;
+
+  const data = writeOp.data;
+  if (hasUnsafeWriteKeys(data, SELF_FORBIDDEN_FIELDS)) return false;
+
+  const existing = await dbGetDoc(docPath);
+  if (!existing) return false;
+
+  const allowedKeys =
+    actor.role === 'admin' ? SELF_ADMIN_ALLOWED_FIELDS : SELF_SESSION_ONLY_FIELDS;
+  for (const key of Object.keys(data)) {
+    if (!allowedKeys.has(key)) return false;
+  }
+
+  if (actor.role === 'admin') {
+    if ('role' in data && data.role !== existing.data.role) return false;
+    if ('isActive' in data && data.isActive !== existing.data.isActive) return false;
+    if ('username' in data) {
+      if (typeof data.username !== 'string') return false;
+      const clean = normalizeUsername(data.username);
+      if (clean.length < 2 || clean === SUPERADMIN_USERNAME) return false;
+    }
+  }
+
+  return true;
+}
+
+async function canWriteTenantUserDoc(
+  actor: AuthTokenPayload,
+  docPath: string,
+  targetId: string,
+  writeOp?: WriteOp,
+): Promise<boolean> {
+  if (!writeOp || actor.role !== 'admin' || !hasValidStoreScope(actor)) return false;
+
+  const target = await dbGetDoc(docPath);
+  if (!target) {
+    if (writeOp.type !== 'set' || !isPlainRecord(writeOp.data)) return false;
+    const data = writeOp.data;
+    if (hasUnsafeWriteKeys(data, new Set(['passwordHash']))) return false;
+    if (typeof data.storeId !== 'string' || data.storeId !== actor.storeId) return false;
+    if ('uid' in data && data.uid !== targetId) return false;
+    if ('role' in data && data.role !== 'staff' && data.role !== 'attendance') return false;
+    if ('username' in data) {
+      if (typeof data.username !== 'string') return false;
+      if (normalizeUsername(data.username) === SUPERADMIN_USERNAME) return false;
+    }
+    return true;
+  }
+
+  if (
+    !target.data.storeId ||
+    String(target.data.storeId) !== actor.storeId ||
+    String(target.data.username || '') === SUPERADMIN_USERNAME
+  ) {
+    return false;
+  }
+
+  if (writeOp.type === 'delete') {
+    return String(target.data.role || '') !== 'admin';
+  }
+  if (writeOp.type === 'set' && !writeOp.merge) return false;
+  if (!isPlainRecord(writeOp.data)) return false;
+
+  const data = writeOp.data;
+  if (hasUnsafeWriteKeys(data, new Set(['passwordHash']))) return false;
+  if ('storeId' in data && data.storeId !== actor.storeId) return false;
+  if ('uid' in data && data.uid !== targetId) return false;
+  if ('email' in data && target.data.email && data.email !== target.data.email) return false;
+  if ('username' in data) {
+    if (typeof data.username !== 'string') return false;
+    if (normalizeUsername(data.username) === SUPERADMIN_USERNAME) return false;
+  }
+  if ('role' in data) {
+    if (target.data.role === 'admin') {
+      if (data.role !== 'admin') return false;
+    } else if (data.role !== 'staff' && data.role !== 'attendance') {
+      return false;
+    }
+  }
+  return true;
+}
+
+async function canAccessUsernameLookupDoc(
+  actor: AuthTokenPayload,
+  docPath: string,
+  lookupId: string,
+  mode: 'read' | 'write',
+  writeOp?: WriteOp,
+): Promise<boolean> {
+  const isStoreAdmin = actor.role === 'admin' && hasValidStoreScope(actor);
+  if (mode === 'read') return isStoreAdmin;
+  if (!isStoreAdmin || !writeOp || lookupId === SUPERADMIN_USERNAME) return false;
+
+  const target = await dbGetDoc(docPath);
+  if (writeOp.type === 'delete') {
+    if (!target) return true;
+    return Boolean(target.data.storeId && String(target.data.storeId) === actor.storeId);
+  }
+
+  if (!isPlainRecord(writeOp.data) || hasUnsafeWriteKeys(writeOp.data)) return false;
+  if (target && String(target.data.storeId || '') !== actor.storeId) return false;
+
+  const data = writeOp.data;
+  if (typeof data.storeId !== 'string' || data.storeId !== actor.storeId) return false;
+  if ('role' in data) {
+    const allowedSelfAdmin = data.role === 'admin' && data.authEmail === actor.email;
+    if (data.role !== 'staff' && data.role !== 'attendance' && !allowedSelfAdmin) {
+      return false;
+    }
+  }
+  if (typeof data.authEmail === 'string' && data.authEmail !== actor.email) {
+    const matched = await dbQuery({
+      collectionPath: 'users',
+      filters: [{ field: 'email', op: '==', value: data.authEmail }],
+      limit: 1,
+    });
+    if (matched.length === 0 || String(matched[0].data.storeId || '') !== actor.storeId) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function canAccessCollection(
   actor: AuthTokenPayload,
   collectionPath: string,
@@ -187,18 +357,13 @@ export function canAccessCollection(
   const parsed = parseCollectionPath(collectionPath);
 
   if (parsed.spec.hasStoreId) {
-    return Boolean(actor.storeId && parsed.storeId === actor.storeId);
+    return Boolean(hasValidStoreScope(actor) && parsed.storeId === actor.storeId);
   }
 
-  if (parsed.collectionKey === 'stores') {
-    return mode === 'read';
-  }
   if (parsed.collectionKey === 'users') {
-    return actor.role === 'admin' || mode === 'read';
+    return mode === 'read' && actor.role === 'admin' && hasValidStoreScope(actor);
   }
-  if (parsed.collectionKey === 'username_lookup') {
-    return actor.role === 'admin' || mode === 'read';
-  }
+
   return false;
 }
 
@@ -206,32 +371,33 @@ export async function canAccessDoc(
   actor: AuthTokenPayload,
   docPath: string,
   mode: 'read' | 'write',
+  writeOp?: WriteOp,
 ): Promise<boolean> {
   if (actor.isSuperAdmin) return true;
   const parsed = parseDocPath(docPath);
 
   if (parsed.spec.hasStoreId) {
-    return Boolean(actor.storeId && parsed.storeId === actor.storeId);
+    return Boolean(hasValidStoreScope(actor) && parsed.storeId === actor.storeId);
   }
 
   if (parsed.collectionKey === 'stores') {
-    return Boolean(actor.storeId && parsed.id === actor.storeId && mode === 'read');
+    return Boolean(hasValidStoreScope(actor) && parsed.id === actor.storeId && mode === 'read');
   }
 
   if (parsed.collectionKey === 'users') {
-    if (parsed.id === actor.uid) return true;
-    if (actor.role !== 'admin') return false;
-    const target = await dbGetDoc(docPath);
-    if (!target) return mode === 'write';
-    return String(target.data.storeId || '') === actor.storeId;
+    if (parsed.id === actor.uid) {
+      return mode === 'read' ? true : canWriteSelfUserDoc(actor, docPath, writeOp);
+    }
+    if (mode === 'read') {
+      if (actor.role !== 'admin' || !hasValidStoreScope(actor)) return false;
+      const target = await dbGetDoc(docPath);
+      return Boolean(target && String(target.data.storeId || '') === actor.storeId);
+    }
+    return canWriteTenantUserDoc(actor, docPath, parsed.id, writeOp);
   }
 
   if (parsed.collectionKey === 'username_lookup') {
-    if (mode === 'read') return true;
-    if (actor.role !== 'admin') return false;
-    const target = await dbGetDoc(docPath);
-    if (!target) return true;
-    return String(target.data.storeId || '') === actor.storeId;
+    return canAccessUsernameLookupDoc(actor, docPath, parsed.id, mode, writeOp);
   }
 
   return false;

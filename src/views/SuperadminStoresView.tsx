@@ -613,7 +613,7 @@ export function SuperadminStoresView({ onStoresCacheChange }: SuperadminStoresVi
       }
 
       // 2. Delete all subcollection data inside /stores/{store.id}
-      const [delProd, delMov, delOrd, , , delAbs] = await Promise.all([
+      const [delProd, delMov, delOrd, , , , , delAbs] = await Promise.all([
         deleteSubcollectionDocs(storeProductsCol(store.id)),
         deleteSubcollectionDocs(storeMovementsCol(store.id)),
         deleteSubcollectionDocs(storeSalesOrdersCol(store.id)),
